@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>End-of-Year Student Comment Generator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Fraunces for warm editorial headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Fraunces', 'serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FDFBF7',
+              100: '#F8F4EC',
+              200: '#EFE8D8',
+            },
+            teal: {
+              800: '#134E4A',
+              900: '#0F3D3A',
+            },
+            amber: {
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#D97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbars and smooth transitions */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F8F4EC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .trait-chip {
+      transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .trait-chip:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="bg-cream-50 text-slate-800 font-sans min-h-screen flex flex-col selection:bg-amber-200 selection:text-teal-900">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-teal-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 border border-teal-700 text-sm font-medium">
+      <span id="toast-icon" class="text-amber-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+      </span>
+      <span id="toast-message">Copied to clipboard!</span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-cream-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-900 text-amber-400 flex items-center justify-center shadow-sm shrink-0">
+          <!-- Warm Book & Sparkle Icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-xl sm:text-2xl font-bold text-teal-900 tracking-tight">End-of-Year Comment Studio</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Warm, personalized report card notes for your English students</p>
+        </div>
+      </div>
+
+      <!-- Persistent Teacher Name Bar -->
+      <div class="flex items-center gap-2 bg-cream-100 px-3.5 py-2 rounded-xl border border-cream-200">
+        <label for="teacherName" class="text-xs font-semibold uppercase tracking-wider text-teal-900 whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+          Signed by:
+        </label>
+        <input
+          type="text"
+          id="teacherName"
+          placeholder="e.g., Teacher Ana"
+          class="bg-white text-sm font-medium text-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-800/30 focus:border-teal-800 w-40 sm:w-44 transition"
+        />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- LEFT COLUMN: Student Builder Controls (7 cols on lg) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Card 1: Student & Level Info -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-cream-200">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-serif text-lg font-bold text-teal-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-sans font-bold flex items-center justify-center">1</span>
+              Student & Level Details
+            </h2>
+            <button type="button" id="clearFormBtn" class="text-xs font-medium text-slate-500 hover:text-teal-800 px-2.5 py-1.5 rounded-lg hover:bg-cream-100 transition flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+              Reset for Next Student
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Student Name -->
+            <div>
+              <label for="studentName" class="block text-xs font-semibold text-slate-600 mb-1.5">Student Name / Nickname</label>
+              <input
+                type="text"
+                id="studentName"
+                placeholder="e.g., Bia, Arthur, Manu"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-cream-50/50 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-800/30 focus:border-teal-800 transition"
+              />
+            </div>
+
+            <!-- Current Level -->
+            <div>
+              <label for="currentLevel" class="block text-xs font-semibold text-slate-600 mb-1.5">Current Level (This Year)</label>
+              <input
+                type="text"
+                id="currentLevel"
+                list="levelSuggestions"
+                placeholder="e.g., T4, Teens 2, Basic"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-cream-50/50 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-800/30 focus:border-teal-800 transition"
+              />
+              <datalist id="levelSuggestions">
+                <option value="T4">
+                <option value="T5">
+                <option value="T6">
+                <option value="Teens 1">
+                <option value="Teens 2">
+                <option value="Teens 3">
+                <option value="Basic 1">
+                <option value="Basic 2">
+                <option value="Intermediate 1">
+                <option value="Intermediate 2">
+                <option value="Advanced">
+              </datalist>
+            </div>
+
+            <!-- Next Level -->
+            <div>
+              <label for="nextLevel" class="block text-xs font-semibold text-slate-600 mb-1.5">Next Year's Level <span class="font-normal text-slate-400">(Optional)</span></label>
+              <input
+                type="text"
+                id="nextLevel"
+                list="levelSuggestions"
+                placeholder="Defaults to 'the next level'"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-cream-50/50 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-800/30 focus:border-teal-800 transition"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: Student Characteristics Selector -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-cream-200 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="font-serif text-lg font-bold text-teal-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-sans font-bold flex items-center justify-center">2</span>
+              Select Student Highlights
+            </h2>
+            <span id="selectedCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200/70 self-start sm:self-auto">
+              0 selected
+            </span>
+          </div>
+
+          <!-- Dynamic Trait Categories Container -->
+          <div id="traitsContainer" class="space-y-5"></div>
+        </section>
+
+        <!-- Card 3: Optional Personal Touch -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-cream-200">
+          <h2 class="font-serif text-lg font-bold text-teal-900 flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-sans font-bold flex items-center justify-center">3</span>
+            Personal Touch <span class="font-sans text-xs font-normal text-slate-400">(Optional)</span>
+          </h2>
+          <p class="text-xs text-slate-500 mb-3">Add a specific memory, hobby, or holiday wish (e.g., <em>"playing tennis and traveling with your family"</em> or <em>"reading plenty of books"</em>).</p>
+          <input
+            type="text"
+            id="personalNote"
+            placeholder="e.g., enjoy resting and traveling with your family, or great job on your final presentation!"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-cream-50/50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-800/30 focus:border-teal-800 transition"
+          />
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Live Preview & Class Batch List (5 cols on lg) -->
+      <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+
+        <!-- Live Comment Preview Card -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-teal-900/10 relative overflow-hidden">
+          <!-- Decorative subtle gold top accent -->
+          <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-teal-800 via-teal-600 to-amber-400"></div>
+
+          <div class="flex items-center justify-between gap-2 mb-3 pt-1">
+            <div>
+              <h2 class="font-serif text-lg font-bold text-teal-900">Generated Comment</h2>
+              <p class="text-xs text-slate-500">Click inside the text anytime to fine-tune</p>
+            </div>
+            <button
+              type="button"
+              id="shuffleBtn"
+              title="Generate a fresh phrasing variation"
+              class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+            >
+              <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+              Shuffle Phrasing
+            </button>
+          </div>
+
+          <!-- Editable Textarea -->
+          <div class="relative">
+            <textarea
+              id="commentOutput"
+              rows="10"
+              class="w-full p-4 rounded-xl bg-cream-50 border border-cream-200 text-slate-800 text-sm sm:text-[15px] leading-relaxed focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-800/30 focus:border-teal-800 transition resize-y font-normal"
+            ></textarea>
+            <div id="manualEditBadge" class="hidden absolute top-2.5 right-2.5 bg-amber-100 text-amber-800 text-[11px] font-semibold px-2 py-0.5 rounded-md border border-amber-200">
+              Edited manually
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-2 gap-3 mt-4">
+            <button
+              type="button"
+              id="copyBtn"
+              class="px-4 py-3 rounded-xl bg-teal-900 hover:bg-teal-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-xs cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+              Copy Comment
+            </button>
+
+            <button
+              type="button"
+              id="saveToListBtn"
+              class="px-4 py-3 rounded-xl bg-cream-100 hover:bg-cream-200 text-teal-900 border border-cream-200 font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-teal-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+              Save to Class List
+            </button>
+          </div>
+        </section>
+
+        <!-- Saved Class Batch List Card -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-cream-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <h2 class="font-serif text-lg font-bold text-teal-900">Saved Class List</h2>
+              <span id="savedCountBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+            </div>
+
+            <div id="batchActions" class="hidden flex items-center gap-1.5">
+              <button
+                type="button"
+                id="copyAllBtn"
+                class="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                Copy All
+              </button>
+              <button
+                type="button"
+                id="downloadTxtBtn"
+                class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                .TXT
+              </button>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="emptyListState" class="text-center py-6 px-4 rounded-xl bg-cream-50 border border-dashed border-cream-200">
+            <p class="text-xs sm:text-sm text-slate-500">No comments saved yet. Click <strong>"Save to Class List"</strong> above to collect comments for your whole class and export them together.</p>
+          </div>
+
+          <!-- Saved Items List -->
+          <div id="savedListContainer" class="space-y-3 max-h-80 overflow-y-auto pr-1 hidden"></div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center text-xs text-slate-400 border-t border-cream-200/70">
+    Built for English teachers &bull; Share this page with colleagues—each teacher's name saves automatically on their own device.
+  </footer>
+
+  <script>
+    /**
+     * End-of-Year Student Comment Generator
+     * Natural-language phrasing engine inspired by warm, encouraging ELT report comments.
+     */
+
+    // 1. Trait Definitions & Rich Phrasing Variations
+    // Each trait belongs to a functional narrative role so sentences weave together seamlessly.
+    const TRAIT_CATEGORIES = [
+      {
+        id: 'attitude',
+        title: 'Attitude & Classroom Vibe',
+        subtitle: 'Personality, kindness, and classroom presence',
+        traits: [
+          {
+            id: 'kind_polite',
+            label: 'Kind, polite, and respectful',
+            role: 'opening_vibe',
+            phrases: [
+              "you've been so kind and polite, which truly made our classes more enjoyable",
+              "thank you for always being so kind, polite, and respectful—it makes such a wonderful difference in class",
+              "your kindness and politeness have made our lessons feel warm and welcoming all year"
+            ]
+          },
+          {
+            id: 'great_energy',
+            label: 'Brought great energy and fun moments',
+            role: 'opening_vibe',
+            phrases: [
+              "it has been truly fun having you in class, and your great energy brought so many wonderful moments to our lessons",
+              "your positive energy and fun spirit made every class brighter and more enjoyable",
+              "I've loved having your lightness and enthusiasm in class—we shared so many great moments together"
+            ]
+          },
+          {
+            id: 'participative',
+            label: 'Very participative in discussions',
+            role: 'classroom_action',
+            phrases: [
+              "You participated actively in class discussions and brought great contributions to every lesson.",
+              "Your consistent participation and willingness to share your thoughts made our classes much more dynamic.",
+              "I really appreciated how actively you took part in class discussions and activities throughout the year."
+            ]
+          },
+          {
+            id: 'helpful_coop',
+            label: 'Helpful and cooperative with classmates',
+            role: 'classroom_action',
+            phrases: [
+              "You were always helpful and cooperative with your classmates, creating a really supportive learning environment.",
+              "Your willingness to help others and work cooperatively in pair and group activities stood out all year.",
+              "Thank you for being so cooperative and supportive of everyone around you in class."
+            ]
+          },
+          {
+            id: 'creative_ideas',
+            label: 'Creative and brought insightful ideas',
+            role: 'classroom_action',
+            phrases: [
+              "Your creativity and thoughtful ideas consistently added depth and excitement to our lessons.",
+              "It was a real pleasure hearing your insightful questions and creative ideas during class.",
+              "You bring such creativity and curiosity to the classroom, making discussions genuinely engaging."
+            ]
+          }
+        ]
+      },
+      {
+        id: 'effort',
+        title: 'Effort & Homework',
+        subtitle: 'Consistency, dedication, and study habits',
+        traits: [
+          {
+            id: 'hw_everytime',
+            label: 'Did homework every time',
+            role: 'effort',
+            exclusiveGroup: 'homework',
+            phrases: [
+              "Thank you for always coming to class prepared and completing every single homework assignment with care",
+              "Your reliability in doing your homework every time shows remarkable responsibility",
+              "You consistently completed all of your assignments on time, which built a rock-solid foundation for your learning"
+            ]
+          },
+          {
+            id: 'hw_most',
+            label: 'Did homework most times',
+            role: 'effort',
+            exclusiveGroup: 'homework',
+            phrases: [
+              "Thank you for your consistency in doing your homework most times and staying on top of your class tasks",
+              "You showed steady responsibility with your assignments throughout the year",
+              "Keeping up with your homework regularly really supported your progress in class"
+            ]
+          },
+          {
+            id: 'worked_hard',
+            label: 'Worked hard and showed dedication',
+            role: 'effort',
+            phrases: [
+              "You worked hard throughout the year and showed genuine dedication to your studies",
+              "I can clearly see how much effort and commitment you put into learning English this year",
+              "Your hard work and perseverance truly paid off over the course of the year"
+            ]
+          },
+          {
+            id: 'focused_committed',
+            label: 'Focused and committed in class',
+            role: 'effort',
+            phrases: [
+              "You remained focused and committed during lessons, approaching challenges with a great mindset",
+              "Your focus and determination in class helped you make the most of every activity",
+              "It was inspiring to see how attentive and committed you were throughout our lessons"
+            ]
+          }
+        ]
+      },
+      {
+        id: 'progress',
+        title: 'Progress & Results',
+        subtitle: 'Language growth, confidence, and achievements',
+        traits: [
+          {
+            id: 'improved_grades',
+            label: 'Improved grades throughout the year',
+            role: 'progress',
+            phrases: [
+              "It has been wonderful to watch your grades and overall performance improve steadily throughout the year",
+              "Your continuous effort resulted in noticeable improvement in your grades and test performance",
+              "You made impressive strides this year, with your grades reflecting your growing command of the language"
+            ]
+          },
+          {
+            id: 'excellent_results',
+            label: 'Reached excellent results',
+            role: 'progress',
+            phrases: [
+              "You reached excellent results across all language skills—well done on such a strong achievement",
+              "Your dedication paid off with truly excellent results this year",
+              "You performed consistently well and achieved outstanding results throughout the course"
+            ]
+          },
+          {
+            id: 'speaking_confidence',
+            label: 'Built strong speaking confidence',
+            role: 'progress',
+            phrases: [
+              "Your confidence in speaking English has grown so much, and you express your ideas much more naturally now",
+              "I'm thrilled to see how much more confident and fluent you've become when speaking in class",
+              "You've built wonderful confidence in expressing yourself in English"
+            ]
+          },
+          {
+            id: 'expanded_vocab',
+            label: 'Expanded vocabulary & language skills',
+            role: 'progress',
+            phrases: [
+              "Your vocabulary range and grammar accuracy have expanded considerably this year",
+              "You've developed a much stronger command of English vocabulary and communication skills",
+              "It's been great to see your reading, listening, and vocabulary skills grow so noticeably"
+            ]
+          },
+          {
+            id: 'outside_english',
+            label: 'Stayed in touch with English outside class',
+            role: 'progress',
+            phrases: [
+              "Your contact with English outside the classroom—through music, videos, games, and reading—has clearly boosted your progress",
+              "It's evident how much your interest in English outside of class has helped your language feel natural",
+              "Keep enjoying English through books, music, and media—it's been amazing to see how much it supports your learning"
+            ]
+          }
+        ]
+      },
+      {
+        id: 'next_steps',
+        title: 'Gentle Next-Step Encouragement',
+        subtitle: 'Optional warm tips for the holidays and next year',
+        traits: [
+          {
+            id: 'tip_holiday_contact',
+            label: 'Stay in touch with English over the holidays',
+            role: 'encouragement',
+            phrases: [
+              "Take a little time during the holidays to stay in touch with English through music, series, or books—it will keep your skills sharp!",
+              "I hope you keep enjoying English in fun ways over the break so you come back feeling confident and ready."
+            ]
+          },
+          {
+            id: 'tip_advanced_vocab',
+            label: 'Challenge yourself with more advanced language',
+            role: 'encouragement',
+            phrases: [
+              "Next year, keep challenging yourself to use even more advanced vocabulary and structures—you have all the potential to shine!",
+              "As you move forward, don't be afraid to push yourself with richer vocabulary and complex expressions; you're ready for it."
+            ]
+          },
+          {
+            id: 'tip_participate_more',
+            label: 'Participate even more actively next year',
+            role: 'encouragement',
+            phrases: [
+              "You have so much potential, and taking an even more active role in class discussions next year will help your English soar.",
+              "I'd love to see you share your voice and participate even more actively next year—it will make a huge difference."
+            ]
+          }
+        ]
+      }
+    ];
+
+    // 2. Application State
+    const state = {
+      teacherName: localStorage.getItem('elt_comment_teacher_name') || '',
+      studentName: '',
+      currentLevel: '',
+      nextLevel: '',
+      selectedTraits: new Set(['kind_polite', 'worked_hard', 'speaking_confidence']),
+      personalNote: '',
+      variationSeed: 0,
+      isManuallyEdited: false,
+      savedList: JSON.parse(localStorage.getItem('elt_comment_saved_list') || '[]')
+    };
+
+    // 3. DOM References
+    const el = {
+      teacherName: document.getElementById('teacherName'),
+      studentName: document.getElementById('studentName'),
+      currentLevel: document.getElementById('currentLevel'),
+      nextLevel: document.getElementById('nextLevel'),
+      personalNote: document.getElementById('personalNote'),
+      traitsContainer: document.getElementById('traitsContainer'),
+      selectedCountBadge: document.getElementById('selectedCountBadge'),
+      commentOutput: document.getElementById('commentOutput'),
+      manualEditBadge: document.getElementById('manualEditBadge'),
+      shuffleBtn: document.getElementById('shuffleBtn'),
+      copyBtn: document.getElementById('copyBtn'),
+      saveToListBtn: document.getElementById('saveToListBtn'),
+      clearFormBtn: document.getElementById('clearFormBtn'),
+      savedCountBadge: document.getElementById('savedCountBadge'),
+      savedListContainer: document.getElementById('savedListContainer'),
+      emptyListState: document.getElementById('emptyListState'),
+      batchActions: document.getElementById('batchActions'),
+      copyAllBtn: document.getElementById('copyAllBtn'),
+      downloadTxtBtn: document.getElementById('downloadTxtBtn'),
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toast-message')
+    };
+
+    // Helper: Deterministic-yet-varied picker based on seed + offset
+    function pickPhrase(phrases, offset = 0) {
+      if (!phrases || phrases.length === 0) return '';
+      const idx = (state.variationSeed + offset) % phrases.length;
+      return phrases[idx];
+    }
+
+    // Helper: Capitalize first letter
+    function capitalize(str) {
+      if (!str) return '';
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    // Helper: Lowercase first letter unless it starts with "I " or "I'"
+    function uncapitalize(str) {
+      if (!str) return '';
+      if (str.startsWith('I ') || str.startsWith("I'")) return str;
+      return str.charAt(0).toLowerCase() + str.slice(1);
+    }
+
+    // 4. Core Natural Language Comment Composer
+    function composeComment() {
+      const name = state.studentName.trim() || '[Student Name]';
+      const level = state.currentLevel.trim();
+      const nextLvl = state.nextLevel.trim() || 'the next level';
+      const teacher = state.teacherName.trim() || 'Your Teacher';
+      const note = state.personalNote.trim();
+
+      // Gather selected trait objects grouped by role
+      const allTraits = TRAIT_CATEGORIES.flatMap(c => c.traits);
+      const activeTraits = allTraits.filter(t => state.selectedTraits.has(t.id));
+
+      const vibes = activeTraits.filter(t => t.role === 'opening_vibe');
+      const actions = activeTraits.filter(t => t.role === 'classroom_action');
+      const efforts = activeTraits.filter(t => t.role === 'effort');
+      const progress = activeTraits.filter(t => t.role === 'progress');
+      const encouragements = activeTraits.filter(t => t.role === 'encouragement');
+
+      const paragraphs = [];
+
+      // Greeting
+      paragraphs.push(`Dear ${name},`);
+
+      // Paragraph 1: Warm thank-you for the year + Personality/Classroom Vibe
+      const levelPhrase = level ? ` in ${level}` : '';
+      const yearOpenings = [
+        `Thank you so much for a wonderful year together${levelPhrase}!`,
+        `It has been a true pleasure having you in class${levelPhrase} this year!`,
+        `Thank you for making this year${levelPhrase} such a rewarding and enjoyable experience!`
+      ];
+      let p1 = pickPhrase(yearOpenings, 0);
+
+      if (vibes.length > 0) {
+        const vibe1 = pickPhrase(vibes[0].phrases, 1);
+        p1 += ` ${capitalize(vibe1)}.`;
+        if (vibes.length > 1) {
+          const vibe2 = pickPhrase(vibes[1].phrases, 2);
+          p1 += ` ${capitalize(vibe2)}.`;
+        }
+      } else {
+        const fallbackWarmth = [
+          "It's been lovely getting to know you and sharing so many great moments in class.",
+          "Having you in our group made every lesson feel special."
+        ];
+        p1 += ` ${pickPhrase(fallbackWarmth, 1)}`;
+      }
+
+      if (actions.length > 0) {
+        actions.forEach((act, idx) => {
+          p1 += ` ${pickPhrase(act.phrases, idx + 2)}`;
+        });
+      }
+
+      paragraphs.push(p1.trim());
+
+      // Paragraph 2: Effort, Homework & Language Progress (smoothly woven)
+      const p2Sentences = [];
+
+      if (efforts.length === 1) {
+        p2Sentences.push(`${capitalize(pickPhrase(efforts[0].phrases, 1))}.`);
+      } else if (efforts.length >= 2) {
+        const e1 = capitalize(pickPhrase(efforts[0].phrases, 1));
+        const e2 = uncapitalize(pickPhrase(efforts[1].phrases, 2));
+        const connectors = [', and ', '—and '];
+        p2Sentences.push(`${e1}${pickPhrase(connectors, 0)}${e2}.`);
+        for (let i = 2; i < efforts.length; i++) {
+          p2Sentences.push(`${capitalize(pickPhrase(efforts[i].phrases, i + 1))}.`);
+        }
+      }
+
+      if (progress.length > 0) {
+        progress.forEach((prog, idx) => {
+          let sentence = capitalize(pickPhrase(prog.phrases, idx + 2));
+          if (!sentence.endsWith('.') && !sentence.endsWith('!')) sentence += '.';
+          p2Sentences.push(sentence);
+        });
+      }
+
+      if (encouragements.length > 0) {
+        encouragements.forEach((enc, idx) => {
+          p2Sentences.push(pickPhrase(enc.phrases, idx + 1));
+        });
+      }
+
+      if (p2Sentences.length > 0) {
+        paragraphs.push(p2Sentences.join(' '));
+      }
+
+      // Paragraph 3: Personal Note + Holiday Wishes & Next Level Excitement
+      let closingSentences = [];
+
+      if (note) {
+        // Clean trailing punctuation so we can frame it naturally
+        const cleanNote = note.replace(/[.!]+$/, '');
+        // Check if user wrote an imperative/wish like "enjoy your trip" vs statement like "great job on..."
+        const startsWithVerb = /^(enjoy|have|keep|read|travel|rest|play|good luck|congrats|great job|well done)/i.test(cleanNote);
+        if (startsWithVerb) {
+          closingSentences.push(`I also wanted to say: ${uncapitalize(cleanNote)}!`);
+        } else {
+          closingSentences.push(`I hope you get to spend time ${uncapitalize(cleanNote)} during your break!`);
+        }
+      }
+
+      const holidayClosings = [
+        `I wish you an amazing, restful holiday season, and I hope to see you again next year in ${nextLvl}!`,
+        `I hope you have a wonderful, fun-filled holiday break—I can't wait to see you next year at ${nextLvl}!`,
+        `Wishing you all the best and a fantastic holiday season! I truly hope to see you back next year in ${nextLvl}.`
+      ];
+      closingSentences.push(pickPhrase(holidayClosings, 0));
+
+      paragraphs.push(closingSentences.join(' '));
+
+      // Sign-off
+      paragraphs.push(`Happy Holidays!\n${teacher}`);
+
+      return paragraphs.join('\n\n');
+    }
+
+    // 5. Render Trait Chips UI
+    function renderTraits() {
+      el.traitsContainer.innerHTML = '';
+
+      TRAIT_CATEGORIES.forEach(category => {
+        const section = document.createElement('div');
+        section.className = 'space-y-2.5';
+
+        const header = document.createElement('div');
+        header.innerHTML = `
+          <h3 class="text-xs font-bold uppercase tracking-wider text-teal-900/80">${category.title}</h3>
+          <p class="text-[11px] text-slate-400">${category.subtitle}</p>
+        `;
+        section.appendChild(header);
+
+        const grid = document.createElement('div');
+        grid.className = 'flex flex-wrap gap-2';
+
+        category.traits.forEach(trait => {
+          const isSelected = state.selectedTraits.has(trait.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.traitId = trait.id;
+          btn.className = `trait-chip text-left px-3.5 py-2 rounded-xl text-xs sm:text-[13px] font-medium border flex items-center gap-2 cursor-pointer ${
+            isSelected
+              ? 'bg-teal-900 text-white border-teal-900 shadow-xs'
+              : 'bg-cream-50/80 hover:bg-cream-100 text-slate-700 border-slate-200/90'
+          }`;
+
+          btn.innerHTML = `
+            <span class="w-4 h-4 rounded-md flex items-center justify-center shrink-0 transition ${
+              isSelected ? 'bg-amber-400 text-teal-950' : 'bg-white border border-slate-300 text-transparent'
+            }">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+            </span>
+            <span>${trait.label}</span>
+          `;
+
+          btn.addEventListener('click', () => toggleTrait(trait));
+          grid.appendChild(btn);
+        });
+
+        section.appendChild(grid);
+        el.traitsContainer.appendChild(section);
+      });
+
+      el.selectedCountBadge.textContent = `${state.selectedTraits.size} selected`;
+    }
+
+    // Toggle trait selection (handling mutually exclusive homework options cleanly)
+    function toggleTrait(trait) {
+      if (state.selectedTraits.has(trait.id)) {
+        state.selectedTraits.delete(trait.id);
+      } else {
+        if (trait.exclusiveGroup) {
+          const allTraits = TRAIT_CATEGORIES.flatMap(c => c.traits);
+          allTraits
+            .filter(t => t.exclusiveGroup === trait.exclusiveGroup)
+            .forEach(t => state.selectedTraits.delete(t.id));
+        }
+        state.selectedTraits.add(trait.id);
+      }
+
+      state.isManuallyEdited = false;
+      renderTraits();
+      updatePreview();
+    }
+
+    // 6. Update Live Preview Textarea
+    function updatePreview(force = false) {
+      if (state.isManuallyEdited && !force) return;
+      el.commentOutput.value = composeComment();
+      el.manualEditBadge.classList.toggle('hidden', !state.isManuallyEdited);
+    }
+
+    // 7. Saved Class List Rendering & Persistence
+    function saveListToStorage() {
+      localStorage.setItem('elt_comment_saved_list', JSON.stringify(state.savedList));
+    }
+
+    function renderSavedList() {
+      const count = state.savedList.length;
+      el.savedCountBadge.textContent = count;
+
+      if (count === 0) {
+        el.emptyListState.classList.remove('hidden');
+        el.savedListContainer.classList.add('hidden');
+        el.batchActions.classList.add('hidden');
+        return;
+      }
+
+      el.emptyListState.classList.add('hidden');
+      el.savedListContainer.classList.remove('hidden');
+      el.batchActions.classList.remove('hidden');
+
+      el.savedListContainer.innerHTML = '';
+
+      state.savedList.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-xl bg-cream-50 border border-cream-200 hover:border-teal-800/30 transition group';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-bold text-sm text-teal-900 truncate">${escapeHtml(item.studentName)}</span>
+              ${item.level ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white border border-cream-200 text-slate-600">${escapeHtml(item.level)}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-action="copy" data-index="${index}" title="Copy comment" class="p-1.5 rounded-lg text-slate-500 hover:text-teal-900 hover:bg-white transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+              </button>
+              <button type="button" data-action="delete" data-index="${index}" title="Remove from list" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-600 line-clamp-3 whitespace-pre-line leading-relaxed">${escapeHtml(item.comment)}</p>
+        `;
+
+        card.querySelector('[data-action="copy"]').addEventListener('click', () => {
+          copyToClipboard(item.comment, `Copied ${item.studentName}'s comment!`);
+        });
+
+        card.querySelector('[data-action="delete"]').addEventListener('click', () => {
+          state.savedList.splice(index, 1);
+          saveListToStorage();
+          renderSavedList();
+          showToast('Removed from class list');
+        });
+
+        el.savedListContainer.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // 8. Clipboard & Toast Helpers (iFrame-safe fallback included)
+    function copyToClipboard(text, message = 'Copied to clipboard!') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(message);
+      } catch (err) {
+        showToast('Could not copy automatically—please select and copy.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      el.toastMessage.textContent = message;
+      el.toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2600);
+    }
+
+    // 9. Event Listeners
+    el.teacherName.addEventListener('input', (e) => {
+      state.teacherName = e.target.value;
+      localStorage.setItem('elt_comment_teacher_name', state.teacherName);
+      updatePreview();
+    });
+
+    el.studentName.addEventListener('input', (e) => {
+      state.studentName = e.target.value;
+      updatePreview();
+    });
+
+    el.currentLevel.addEventListener('input', (e) => {
+      state.currentLevel = e.target.value;
+      updatePreview();
+    });
+
+    el.nextLevel.addEventListener('input', (e) => {
+      state.nextLevel = e.target.value;
+      updatePreview();
+    });
+
+    el.personalNote.addEventListener('input', (e) => {
+      state.personalNote = e.target.value;
+      updatePreview();
+    });
+
+    el.commentOutput.addEventListener('input', () => {
+      state.isManuallyEdited = true;
+      el.manualEditBadge.classList.remove('hidden');
+    });
+
+    el.shuffleBtn.addEventListener('click', () => {
+      state.variationSeed += 1;
+      state.isManuallyEdited = false;
+      updatePreview(true);
+      showToast('Shuffled phrasing variation!');
+    });
+
+    el.copyBtn.addEventListener('click', () => {
+      copyToClipboard(el.commentOutput.value, 'Comment copied to clipboard!');
+    });
+
+    el.saveToListBtn.addEventListener('click', () => {
+      const student = state.studentName.trim() || 'Student';
+      const comment = el.commentOutput.value.trim();
+      if (!comment) return;
+
+      state.savedList.unshift({
+        id: Date.now(),
+        studentName: student,
+        level: state.currentLevel.trim(),
+        comment
+      });
+
+      saveListToStorage();
+      renderSavedList();
+      showToast(`Saved ${student}'s comment to class list!`);
+    });
+
+    el.clearFormBtn.addEventListener('click', () => {
+      state.studentName = '';
+      state.personalNote = '';
+      state.isManuallyEdited = false;
+      state.variationSeed += 1;
+      // Keep teacherName, currentLevel, and nextLevel intact so teachers moving through one class don't retype them!
+      el.studentName.value = '';
+      el.personalNote.value = '';
+      updatePreview(true);
+      el.studentName.focus();
+      showToast('Ready for next student (level & teacher kept)');
+    });
+
+    el.copyAllBtn.addEventListener('click', () => {
+      if (state.savedList.length === 0) return;
+      const formatted = state.savedList
+        .slice()
+        .reverse()
+        .map(item => `${item.studentName.toUpperCase()}${item.level ? ` (${item.level})` : ''}\n${item.comment}`)
+        .join('\n\n----------------------------------------\n\n');
+      copyToClipboard(formatted, `Copied all ${state.savedList.length} comments!`);
+    });
+
+    el.downloadTxtBtn.addEventListener('click', () => {
+      if (state.savedList.length === 0) return;
+      const formatted = state.savedList
+        .slice()
+        .reverse()
+        .map(item => `${item.studentName.toUpperCase()}${item.level ? ` (${item.level})` : ''}\n${item.comment}`)
+        .join('\n\n----------------------------------------\n\n');
+
+      const blob = new Blob([formatted], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const levelSlug = state.currentLevel.trim() ? `_${state.currentLevel.trim().replace(/\s+/g, '_')}` : '';
+      a.download = `End_of_Year_Comments${levelSlug}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded .TXT file!');
+    });
+
+    // 10. Initialize App
+    function init() {
+      el.teacherName.value = state.teacherName;
+      renderTraits();
+      updatePreview(true);
+      renderSavedList();
+    }
+
+    init();
+  </script>
+</body>
+</html>
